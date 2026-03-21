@@ -111,7 +111,7 @@ struct ProjectDetailView: View {
                                     spacing: 14
                                 ) {
                                     ForEach(recommendedSkills) { skill in
-                                        SkillCardView(skill: skill, recommendationReason: recommendationReason(for: skill))
+                                        SkillCardView(skill: skill, recommendationReason: recommendationReason(for: skill), matchingProjects: [project])
                                     }
                                 }
                                 .padding(.horizontal)
@@ -153,7 +153,7 @@ struct ProjectDetailView: View {
                                     spacing: 14
                                 ) {
                                     ForEach(newSkills) { skill in
-                                        SkillCardView(skill: skill)
+                                        SkillCardView(skill: skill, matchingProjects: [project])
                                     }
                                 }
                                 .padding(.horizontal)

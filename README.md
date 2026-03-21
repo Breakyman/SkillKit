@@ -14,6 +14,7 @@ SkillKit bietet dafür eine native macOS-Oberfläche: Projekte hinzufügen, pass
 - Projektordner per Dateidialog hinzufügen
 - Tech-Stack wird automatisch erkannt (Swift/SwiftUI, TypeScript, JavaScript, Python, Go, Rust, Kotlin, C++, PHP)
 - Erkennungsgrundlage: `Package.swift`, `tsconfig.json`, `package.json`, `go.mod`, `Cargo.toml`, `build.gradle`, `CMakeLists.txt`, `composer.json`, `.xcodeproj` sowie Dateiendungen `.swift`, `.ts`, `.tsx`, `.rs`, `.kt`, `.py`, `.go`, `.cpp`, `.php` u. a.
+- Verlinkte Projekte werden beim Laden auf projektlokale Skills und Custom Commands gescannt
 
 ### Skills entdecken
 - Pro Projekt werden passende Skills, Agents und Plugins parallel gesucht (`npx skills find`)
@@ -28,17 +29,25 @@ SkillKit bietet dafür eine native macOS-Oberfläche: Projekte hinzufügen, pass
 - Suchergebnisse werden in "Passend für deine Projekte" und "Weitere Ergebnisse" unterteilt
 
 ### Skills installieren & deinstallieren
-- Ein Klick installiert global (`npx skills add ... -g -y`) oder projektlokal
-- Deinstallation direkt aus der installierten Skills-Ansicht
+- Dropdown-Button wählt zwischen **Global** (`npx skills add ... -g -y`) und **projektlokal** (`cd <projekt> && npx skills add ... -y`)
+- Deinstallation direkt aus der installierten Skills-Ansicht — global, projektlokal und Claude-Plugins
 - Install-Befehl und Aufruf-Befehl (`/skill-name`) per Klick in die Zwischenablage kopieren
 
 ### Installierte Skills verwalten
-- Vollständige Übersicht aller global installierten Skills **und Claude Plugins** mit Kategorie, Pfad und Beschreibung
-- Zwei Quellen werden parallel geladen und zusammengeführt: `npx skills list -g` und `claude plugins list`
-- Claude Plugins erscheinen unter "Plugins" mit Versions-Anzeige; npx-Skills zeigen den Dateisystempfad
+- Vollständige Übersicht aus **vier Quellen**, parallel geladen und nach Kategorie gruppiert:
+
+| Quelle | Anzeige |
+|--------|---------|
+| Globale npx Skills (`~/.agents/skills/`) | Kategorie aus CLI, Dateisystempfad, Trash-Button |
+| Claude Plugins (`claude plugins list`) | Kategorie "Plugins", Dateisystempfad, Trash-Button (`claude plugins uninstall`) |
+| Projektlokale npx Skills (`npx skills list --json` im Projekt) | Kategorie = Projektname, absoluter Pfad, Finder-Button |
+| Custom Commands (`.claude/commands/*.md` im Projekt) | Kategorie = Projektname, Finder-Button |
+
+- Deinstallation aus der Projektansicht: Dropdown pro Installationsort (Global / Projektname)
+- Plugin-Beschreibungen aus lokalem Cache (`~/.claude/plugins/cache/.../plugin.json`) — kein Netzwerkzugriff
+- Beschreibungen aus `SKILL.md`-Frontmatter (`description:`) oder `~/.agents/.skill-lock.json`
 - GitHub-Link direkt aus der App öffnen
-- Beschreibungen werden aus `SKILL.md`-Frontmatter (`description:`) oder dem `~/.agents/.skill-lock.json` gelesen
-- Graceful degradation: fehlendes `claude`-Binary im PATH führt zu keinem Fehler — npx-Skills werden normal angezeigt
+- Graceful degradation: fehlendes `claude`-Binary oder leere Projektordner führen zu keinem Fehler
 
 ## Architektur
 

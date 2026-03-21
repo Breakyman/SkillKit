@@ -9,6 +9,9 @@ class SkillsService {
     var installationStatus: [String: InstallState] = [:]
     var uninstallingSkills: Set<String> = []
 
+    /// Zuletzt übergebene Projekte — damit install()/uninstall() dieselben Projekte re-scannen können.
+    private var lastProjects: [Project] = []
+
     enum InstallState {
         case installing, installed, failed(String)
     }
@@ -75,13 +78,15 @@ class SkillsService {
         }
     }
 
-    func loadInstalled() async {
+    func loadInstalled(projects: [Project]? = nil) async {
+        if let projects { lastProjects = projects }
         isLoadingInstalled = true
         defer { isLoadingInstalled = false }
-        async let npxTask    = loadInstalledNpx()
-        async let pluginTask = loadInstalledPlugins()
+        async let npxTask     = loadInstalledNpx()
+        async let pluginTask  = loadInstalledPlugins()
         let (npx, plugins) = await (npxTask, pluginTask)
-        installedSkills = npx + plugins
+        let projectSkills = await loadProjectSkills(lastProjects)
+        installedSkills = npx + plugins + projectSkills
     }
 
     private func loadInstalledNpx() async -> [InstalledSkill] {
@@ -106,10 +111,62 @@ class SkillsService {
         return parsePlugins(output)
     }
 
+    /// Scannt alle verlinkten Projekte parallel: projektlokale npx Skills + .claude/commands/*.md
+    private func loadProjectSkills(_ projects: [Project]) async -> [InstalledSkill] {
+        guard !projects.isEmpty else { return [] }
+        return await withTaskGroup(of: [InstalledSkill].self) { group in
+            for project in projects {
+                group.addTask { await self.loadSkillsForProject(project) }
+            }
+            var all: [InstalledSkill] = []
+            for await skills in group { all += skills }
+            return all
+        }
+    }
+
+    private func loadSkillsForProject(_ project: Project) async -> [InstalledSkill] {
+        let escaped = Self.shellEscape(project.path)
+        guard let output = try? await shell.run("cd \(escaped) && npx --yes skills list --json 2>&1"),
+              let data = output.data(using: .utf8),
+              let items = try? JSONDecoder().decode([[String: JSONValue]].self, from: data)
+        else { return [] }
+
+        return items.compactMap { item in
+            guard let name = item["name"]?.stringValue,
+                  let path = item["path"]?.stringValue else { return nil }
+            let agents = item["agents"]?.arrayValue?.compactMap(\.stringValue) ?? []
+            return InstalledSkill(
+                category: project.name,
+                name: name,
+                path: path,
+                agents: agents,
+                description: readSkillDescription(from: path),
+                url: "",
+                source: .npx
+            )
+        }
+    }
+
     func uninstall(_ skill: InstalledSkill) async {
-        uninstallingSkills.insert(skill.name)
-        defer { uninstallingSkills.remove(skill.name) }
-        _ = try? await shell.run("npx --yes skills remove \(Self.shellEscape(skill.name)) -g -y 2>&1")
+        uninstallingSkills.insert(skill.id)
+        defer { uninstallingSkills.remove(skill.id) }
+        let cmd: String
+        switch skill.source {
+        case .claudePlugin:
+            cmd = "claude plugins uninstall \(Self.shellEscape(skill.name)) 2>&1"
+        case .npx:
+            if skill.isGlobalInstall {
+                cmd = "npx --yes skills remove \(Self.shellEscape(skill.name)) -g -y 2>&1"
+            } else if let agentsRange = skill.expandedPath.range(of: "/.agents/") {
+                let projectPath = String(skill.expandedPath[..<agentsRange.lowerBound])
+                cmd = "cd \(Self.shellEscape(projectPath)) && npx --yes skills remove \(Self.shellEscape(skill.name)) -y 2>&1"
+            } else {
+                cmd = "npx --yes skills remove \(Self.shellEscape(skill.name)) -g -y 2>&1"
+            }
+        case .projectCommand:
+            return
+        }
+        _ = try? await shell.run(cmd)
         await loadInstalled()
     }
 
@@ -373,8 +430,9 @@ class SkillsService {
 
             let nameRaw = String(trimmed.dropFirst())
                 .trimmingCharacters(in: .whitespaces)
-            let name = nameRaw.components(separatedBy: "@").first
-                .map { $0.trimmingCharacters(in: .whitespaces) } ?? nameRaw
+            let nameParts = nameRaw.components(separatedBy: "@")
+            let name     = nameParts.first.map { $0.trimmingCharacters(in: .whitespaces) } ?? nameRaw
+            let registry = nameParts.count > 1 ? nameParts[1].trimmingCharacters(in: .whitespaces) : ""
 
             guard !name.isEmpty else { i += 1; continue }
 
@@ -396,18 +454,34 @@ class SkillsService {
             }
             i = j
 
+            let description = readPluginDescription(name: name, registry: registry, version: version)
+            let pluginPath: String = (!registry.isEmpty && !version.isEmpty)
+                ? "\(NSHomeDirectory())/.claude/plugins/cache/\(registry)/\(name)/\(version)"
+                : ""
+
             result.append(InstalledSkill(
                 category: scope,
                 name: name,
-                path: version.isEmpty ? "" : "v\(version)",
+                path: pluginPath,
                 agents: [],
-                description: "",
+                description: description,
                 url: "",
                 source: .claudePlugin
             ))
         }
 
         return result
+    }
+
+    /// Liest die Beschreibung eines Claude-Plugins aus seiner plugin.json im Cache.
+    /// Pfad: ~/.claude/plugins/cache/<registry>/<name>/<version>/.claude-plugin/plugin.json
+    private func readPluginDescription(name: String, registry: String, version: String) -> String {
+        guard !registry.isEmpty, !version.isEmpty else { return "" }
+        let jsonPath = "\(NSHomeDirectory())/.claude/plugins/cache/\(registry)/\(name)/\(version)/.claude-plugin/plugin.json"
+        guard let data = try? Data(contentsOf: URL(fileURLWithPath: jsonPath)),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let desc = json["description"] as? String else { return "" }
+        return desc
     }
 
     private func parseInstalled(_ raw: String) -> [InstalledSkill] {
@@ -432,13 +506,20 @@ class SkillsService {
             if line.hasPrefix("  ") && !line.hasPrefix("    ") {
                 let parts = trimmed.components(separatedBy: " ")
                 let name = parts[0]
+
+                // Skip metadata lines like "Agents: ..." that appear at 2-space indent
+                guard !name.hasSuffix(":") else { i += 1; continue }
+
                 let path = parts.count > 1 ? parts[1] : ""
 
                 var agents: [String] = []
-                if i + 1 < lines.count && lines[i + 1].hasPrefix("    ") {
-                    let next = lines[i + 1].trimmingCharacters(in: .whitespaces)
-                    if next.hasPrefix("Agents:") {
-                        agents = String(next.dropFirst("Agents: ".count))
+                if i + 1 < lines.count {
+                    let nextLine = lines[i + 1]
+                    let nextTrimmed = nextLine.trimmingCharacters(in: .whitespaces)
+                    // Agents: can appear at 2-space or 4-space indentation depending on CLI version
+                    if nextLine.hasPrefix("  ") && nextTrimmed.hasPrefix("Agents:") {
+                        agents = String(nextTrimmed.dropFirst("Agents:".count))
+                            .trimmingCharacters(in: .whitespaces)
                             .components(separatedBy: ", ")
                         i += 1
                     }
@@ -459,4 +540,22 @@ class SkillsService {
 
         return result
     }
+}
+
+// MARK: - JSON Decoding Helper
+
+private enum JSONValue: Decodable {
+    case string(String)
+    case array([JSONValue])
+    case other
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.singleValueContainer()
+        if let s = try? c.decode(String.self) { self = .string(s); return }
+        if let a = try? c.decode([JSONValue].self) { self = .array(a); return }
+        self = .other
+    }
+
+    var stringValue: String? { if case .string(let s) = self { return s }; return nil }
+    var arrayValue: [JSONValue]? { if case .array(let a) = self { return a }; return nil }
 }

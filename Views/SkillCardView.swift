@@ -61,6 +61,24 @@ struct SkillCardView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            // Installationspfade (bei installierten Skills)
+            let installedEntries = skillsService.installedSkills.filter { $0.name == skill.name }
+            if !installedEntries.isEmpty {
+                ForEach(installedEntries) { entry in
+                    Button {
+                        NSWorkspace.shared.open(URL(fileURLWithPath: entry.expandedPath))
+                    } label: {
+                        Label(entry.displayPath, systemImage: "folder")
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Im Finder öffnen")
+                }
+            }
+
             Divider()
 
             // Commands
@@ -127,8 +145,27 @@ struct SkillCardView: View {
                 .font(.caption).foregroundStyle(.red)
         case .none:
             if alreadyInstalled {
-                Label("Installiert", systemImage: "checkmark.circle.fill")
-                    .font(.caption).foregroundStyle(.green)
+                let matched = skillsService.installedSkills.filter { $0.name == skill.name && $0.source == .npx }
+                if matched.isEmpty {
+                    Label("Installiert", systemImage: "checkmark.circle.fill")
+                        .font(.caption).foregroundStyle(.green)
+                } else {
+                    Menu {
+                        ForEach(matched) { installed in
+                            Button(role: .destructive) {
+                                Task { await skillsService.uninstall(installed) }
+                            } label: {
+                                Label("Aus \(installed.locationLabel) entfernen", systemImage: "trash")
+                            }
+                        }
+                    } label: {
+                        Label("Installiert", systemImage: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
+                    .menuStyle(.borderlessButton)
+                    .fixedSize()
+                }
             } else if matchingProjects.isEmpty {
                 Button("Installieren") {
                     Task { await skillsService.install(skill) }

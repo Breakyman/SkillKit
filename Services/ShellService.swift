@@ -16,7 +16,7 @@ class ShellService {
                 // Source nvm + common node paths so npx is found from within the app
                 let home = NSHomeDirectory()
                 let wrapped = """
-                    export PATH="/usr/local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:$PATH"; \
+                    export PATH="/usr/local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:\(home)/.local/bin:$PATH"; \
                     [ -s "\(home)/.nvm/nvm.sh" ] && . "\(home)/.nvm/nvm.sh"; \
                     \(command)
                     """

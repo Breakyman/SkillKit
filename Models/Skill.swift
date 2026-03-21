@@ -128,10 +128,17 @@ enum SkillKind: String {
 enum SkillSource {
     case npx
     case claudePlugin
+    case projectCommand   // .claude/commands/*.md im Projektordner
 }
 
 struct InstalledSkill: Identifiable {
-    var id: String { "\(source == .npx ? "npx" : "plugin")_\(name)" }
+    var id: String {
+        switch source {
+        case .npx:            return "npx_\(name)_\(path)"
+        case .claudePlugin:   return "plugin_\(name)"
+        case .projectCommand: return "cmd_\(path)"
+        }
+    }
     let category: String
     let name: String
     /// npx: Dateisystempfad; claudePlugin: Versions-String (z. B. "v1.0.0")
@@ -154,6 +161,12 @@ struct InstalledSkill: Identifiable {
 
     var usageCommand: String { "/\(name)" }
 
+    var isGlobalInstall: Bool {
+        expandedPath.hasPrefix(NSHomeDirectory() + "/.agents/")
+    }
+
+    var locationLabel: String { isGlobalInstall ? "Global" : category }
+
     var displayPath: String {
         path.replacingOccurrences(of: NSHomeDirectory(), with: "~")
     }
@@ -171,12 +184,16 @@ struct InstalledSkill: Identifiable {
         description.isEmpty ? knownSkillDescriptions[name] ?? "" : description
     }
 
-    /// Typ ableiten: claudePlugin → immer .plugin; npx: aus dem Pfad
+    /// Typ ableiten: claudePlugin → .plugin; projectCommand → .skill; npx: aus dem Pfad
     var kind: SkillKind {
-        if source == .claudePlugin { return .plugin }
-        let lower = path.lowercased()
-        if lower.contains("/agents/") { return .agent }
-        if lower.contains("/plugins/") { return .plugin }
-        return .skill
+        switch source {
+        case .claudePlugin:    return .plugin
+        case .projectCommand:  return .skill
+        case .npx:
+            let lower = path.lowercased()
+            if lower.contains("/agents/") { return .agent }
+            if lower.contains("/plugins/") { return .plugin }
+            return .skill
+        }
     }
 }

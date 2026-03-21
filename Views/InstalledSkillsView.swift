@@ -2,6 +2,7 @@ import SwiftUI
 
 struct InstalledSkillsView: View {
     @Environment(SkillsService.self) var skillsService
+    @Environment(ProjectStore.self) var store
     @State private var searchText = ""
     @State private var expandedCategories: Set<String> = []
 
@@ -94,7 +95,7 @@ struct InstalledSkillsView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
-                    Task { await skillsService.loadInstalled() }
+                    Task { await skillsService.loadInstalled(projects: store.projects) }
                 } label: {
                     Label("Aktualisieren", systemImage: "arrow.clockwise")
                 }
@@ -117,7 +118,7 @@ struct InstalledSkillsView: View {
             }
         }
         .task {
-            await skillsService.loadInstalled()
+            await skillsService.loadInstalled(projects: store.projects)
             expandedCategories = Set(byKind.flatMap { $0.groups.map { $0.key } })
         }
         .onChange(of: skillsService.installedSkills.count) {
@@ -221,7 +222,7 @@ struct InstalledSkillCard: View {
     @State private var copied = false
     @State private var confirmUninstall = false
 
-    var isUninstalling: Bool { skillsService.uninstallingSkills.contains(skill.name) }
+    var isUninstalling: Bool { skillsService.uninstallingSkills.contains(skill.id) }
 
     private var kindColor: Color {
         switch skill.kind {
@@ -267,7 +268,7 @@ struct InstalledSkillCard: View {
                         .foregroundStyle(copied ? .green : .accentColor)
                 }
                 .buttonStyle(.plain)
-                if skill.source == .npx {
+                if skill.source == .npx || skill.source == .claudePlugin {
                     if isUninstalling {
                         ProgressView().controlSize(.small)
                     } else {
@@ -290,7 +291,9 @@ struct InstalledSkillCard: View {
                             }
                             Button("Abbrechen", role: .cancel) {}
                         } message: {
-                            Text("Der Skill wird global entfernt und steht danach nicht mehr zur Verfügung.")
+                            Text(skill.source == .claudePlugin
+                                 ? "Das Plugin wird deinstalliert. Claude Code muss danach neu gestartet werden."
+                                 : "Der Skill wird entfernt und steht danach nicht mehr zur Verfügung.")
                         }
                     }
                 }
@@ -304,8 +307,9 @@ struct InstalledSkillCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            // Pfad (npx) oder Version (Claude Plugin)
-            if skill.source == .npx {
+            // Pfad (npx/projectCommand → Finder) oder Version (claudePlugin → Text)
+            switch skill.source {
+            case .npx, .projectCommand:
                 Button {
                     NSWorkspace.shared.open(URL(fileURLWithPath: skill.expandedPath))
                 } label: {
@@ -317,10 +321,20 @@ struct InstalledSkillCard: View {
                 }
                 .buttonStyle(.plain)
                 .help("Im Finder öffnen")
-            } else if !skill.path.isEmpty {
-                Text(skill.path)
-                    .font(.caption)
-                    .foregroundStyle(.tertiary)
+            case .claudePlugin:
+                if !skill.path.isEmpty {
+                    Button {
+                        NSWorkspace.shared.open(URL(fileURLWithPath: skill.expandedPath))
+                    } label: {
+                        Text(skill.displayPath)
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Im Finder öffnen")
+                }
             }
 
             if let url = skill.githubURL {

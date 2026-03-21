@@ -42,6 +42,16 @@ struct SidebarView: View {
                                 Label("Entfernen", systemImage: "trash")
                             }
                         }
+                        .contextMenu {
+                            Button(role: .destructive) {
+                                store.remove(project)
+                                if selection == .project(project) {
+                                    selection = .allSkills
+                                }
+                            } label: {
+                                Label("Projekt entfernen", systemImage: "trash")
+                            }
+                        }
                 }
 
                 if store.projects.isEmpty {
