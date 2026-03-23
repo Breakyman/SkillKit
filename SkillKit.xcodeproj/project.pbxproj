@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		8B95F1402F6DA00000EF50CD /* SkillParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F13E2F6DA00000EF50CD /* SkillParser.swift */; };
+		8B95F1412F6DA00000EF50CD /* DescriptionEnricher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F13F2F6DA00000EF50CD /* DescriptionEnricher.swift */; };
+		8B95F1522F6DB00000EF50CD /* SkillParserTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F1512F6DB00000EF50CD /* SkillParserTests.swift */; };
 		8B95F1192F6D54C900EF50CD /* Skill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F1042F6D54C900EF50CD /* Skill.swift */; };
 		8B95F11A2F6D54C900EF50CD /* SkillsService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F10A2F6D54C900EF50CD /* SkillsService.swift */; };
 		8B95F11B2F6D54C900EF50CD /* InstalledSkillsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F1122F6D54C900EF50CD /* InstalledSkillsView.swift */; };
@@ -31,7 +34,21 @@
 		8B95F1372F6D900000EF50CD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8B95F1362F6D900000EF50CD /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		8B95F1582F6DB00000EF50CD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 8BE5EAB22F6D4F38005AC823 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 8BE5EAB92F6D4F38005AC823;
+			remoteInfo = SkillKit;
+		};
+/* End PBXContainerItemProxy section */
+
 /* Begin PBXFileReference section */
+		8B95F13E2F6DA00000EF50CD /* SkillParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillParser.swift; sourceTree = "<group>"; };
+		8B95F13F2F6DA00000EF50CD /* DescriptionEnricher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DescriptionEnricher.swift; sourceTree = "<group>"; };
+		8B95F1512F6DB00000EF50CD /* SkillParserTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillParserTests.swift; sourceTree = "<group>"; };
+		8B95F1542F6DB00000EF50CD /* SkillKitTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SkillKitTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8B95F1032F6D54C900EF50CD /* Project.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Project.swift; sourceTree = "<group>"; };
 		8B95F1042F6D54C900EF50CD /* Skill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Skill.swift; sourceTree = "<group>"; };
 		8B95F1052F6D54C900EF50CD /* TechStack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TechStack.swift; sourceTree = "<group>"; };
@@ -65,6 +82,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		8B95F1562F6DB00000EF50CD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -81,11 +105,21 @@
 		8B95F10B2F6D54C900EF50CD /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				8B95F13F2F6DA00000EF50CD /* DescriptionEnricher.swift */,
 				8B95F1082F6D54C900EF50CD /* ProjectAnalyzer.swift */,
 				8B95F1092F6D54C900EF50CD /* ShellService.swift */,
+				8B95F13E2F6DA00000EF50CD /* SkillParser.swift */,
 				8B95F10A2F6D54C900EF50CD /* SkillsService.swift */,
 			);
 			path = Services;
+			sourceTree = "<group>";
+		};
+		8B95F1502F6DB00000EF50CD /* SkillKitTests */ = {
+			isa = PBXGroup;
+			children = (
+				8B95F1512F6DB00000EF50CD /* SkillParserTests.swift */,
+			);
+			path = SkillKitTests;
 			sourceTree = "<group>";
 		};
 		8B95F10E2F6D54C900EF50CD /* Stores */ = {
@@ -129,6 +163,7 @@
 				8B95F1072F6D54C900EF50CD /* README.md */,
 				8B95F10B2F6D54C900EF50CD /* Services */,
 				8B95F10C2F6D54C900EF50CD /* SkillKitApp.swift */,
+				8B95F1502F6DB00000EF50CD /* SkillKitTests */,
 				8B95F10E2F6D54C900EF50CD /* Stores */,
 				8B95F12F2F6D600000EF50CD /* Utilities */,
 				8B95F1182F6D54C900EF50CD /* Views */,
@@ -158,6 +193,25 @@
 			productReference = 8BE5EABA2F6D4F38005AC823 /* SkillKit.app */;
 			productType = "com.apple.product-type.application";
 		};
+		8B95F1532F6DB00000EF50CD /* SkillKitTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8B95F15B2F6DB00000EF50CD /* Build configuration list for PBXNativeTarget "SkillKitTests" */;
+			buildPhases = (
+				8B95F1552F6DB00000EF50CD /* Sources */,
+				8B95F1562F6DB00000EF50CD /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				8B95F1572F6DB00000EF50CD /* PBXTargetDependency */,
+			);
+			name = SkillKitTests;
+			packageProductDependencies = (
+			);
+			productName = SkillKitTests;
+			productReference = 8B95F1542F6DB00000EF50CD /* SkillKitTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -170,6 +224,10 @@
 				TargetAttributes = {
 					8BE5EAB92F6D4F38005AC823 = {
 						CreatedOnToolsVersion = 26.3;
+					};
+					8B95F1532F6DB00000EF50CD = {
+						CreatedOnToolsVersion = 26.3;
+						TestTargetID = 8BE5EAB92F6D4F38005AC823;
 					};
 				};
 			};
@@ -188,6 +246,7 @@
 			projectRoot = "";
 			targets = (
 				8BE5EAB92F6D4F38005AC823 /* SkillKit */,
+				8B95F1532F6DB00000EF50CD /* SkillKitTests */,
 			);
 		};
 /* End PBXProject section */
@@ -229,10 +288,28 @@
 				8B95F1312F6D600000EF50CD /* ToastView.swift in Sources */,
 				8B95F1322F6D700000EF50CD /* SettingsView.swift in Sources */,
 				8B95F1352F6D800000EF50CD /* OnboardingView.swift in Sources */,
+				8B95F1402F6DA00000EF50CD /* SkillParser.swift in Sources */,
+				8B95F1412F6DA00000EF50CD /* DescriptionEnricher.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8B95F1552F6DB00000EF50CD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8B95F1522F6DB00000EF50CD /* SkillParserTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		8B95F1572F6DB00000EF50CD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 8BE5EAB92F6D4F38005AC823 /* SkillKit */;
+			targetProxy = 8B95F1582F6DB00000EF50CD /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		8BE5EAC32F6D4F39005AC823 /* Debug */ = {
@@ -417,6 +494,44 @@
 			};
 			name = Release;
 		};
+		8B95F1592F6DB00000EF50CD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5EN55RYZTL;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ElMundi.SkillKitTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SkillKit.app/Contents/MacOS/SkillKit";
+			};
+			name = Debug;
+		};
+		8B95F15A2F6DB00000EF50CD /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 5EN55RYZTL;
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = ElMundi.SkillKitTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SkillKit.app/Contents/MacOS/SkillKit";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -434,6 +549,15 @@
 			buildConfigurations = (
 				8BE5EAC62F6D4F39005AC823 /* Debug */,
 				8BE5EAC72F6D4F39005AC823 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8B95F15B2F6DB00000EF50CD /* Build configuration list for PBXNativeTarget "SkillKitTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8B95F1592F6DB00000EF50CD /* Debug */,
+				8B95F15A2F6DB00000EF50CD /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
