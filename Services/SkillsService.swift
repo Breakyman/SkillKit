@@ -8,12 +8,42 @@ class SkillsService {
     var isLoadingInstalled = false
     var installationStatus: [String: InstallState] = [:]
     var uninstallingSkills: Set<String> = []
+    var lastErrors: [SkillsError] = []
 
     /// Zuletzt übergebene Projekte — damit install()/uninstall() dieselben Projekte re-scannen können.
     private var lastProjects: [Project] = []
 
-    enum InstallState {
+    enum InstallState: Equatable {
         case installing, installed, failed(String)
+    }
+
+    enum SkillsError: Identifiable {
+        case npxListFailed(String)
+        case pluginListFailed(String)
+        case projectScanFailed(projectName: String, detail: String)
+        case uninstallFailed(skillName: String, detail: String)
+
+        var id: String {
+            switch self {
+            case .npxListFailed(let d):                       return "npx_\(d)"
+            case .pluginListFailed(let d):                    return "plugin_\(d)"
+            case .projectScanFailed(let n, let d):            return "project_\(n)_\(d)"
+            case .uninstallFailed(let n, let d):              return "uninstall_\(n)_\(d)"
+            }
+        }
+
+        var localizedMessage: String {
+            switch self {
+            case .npxListFailed(let detail):
+                return "Skills konnten nicht geladen werden: \(detail)"
+            case .pluginListFailed(let detail):
+                return "Plugins konnten nicht geladen werden: \(detail)"
+            case .projectScanFailed(let name, let detail):
+                return "Projekt \"\(name)\" konnte nicht gescannt werden: \(detail)"
+            case .uninstallFailed(let name, let detail):
+                return "\"\(name)\" konnte nicht deinstalliert werden: \(detail)"
+            }
+        }
     }
 
     private let shell = ShellService()
@@ -81,19 +111,28 @@ class SkillsService {
     func loadInstalled(projects: [Project]? = nil) async {
         if let projects { lastProjects = projects }
         isLoadingInstalled = true
+        lastErrors = []
         defer { isLoadingInstalled = false }
         async let npxTask     = loadInstalledNpx()
         async let pluginTask  = loadInstalledPlugins()
-        let (npx, plugins) = await (npxTask, pluginTask)
-        let projectSkills = await loadProjectSkills(lastProjects)
-        installedSkills = npx + plugins + projectSkills
+        let (npxResult, pluginResult) = await (npxTask, pluginTask)
+        if let err = npxResult.error { lastErrors.append(err) }
+        if let err = pluginResult.error { lastErrors.append(err) }
+        let projectResult = await loadProjectSkills(lastProjects)
+        lastErrors.append(contentsOf: projectResult.errors)
+        installedSkills = npxResult.skills + pluginResult.skills + projectResult.skills
     }
 
-    private func loadInstalledNpx() async -> [InstalledSkill] {
-        guard let output = try? await shell.run("npx --yes skills list -g 2>&1") else { return [] }
+    private func loadInstalledNpx() async -> (skills: [InstalledSkill], error: SkillsError?) {
+        let output: String
+        do {
+            output = try await shell.run("npx --yes skills list -g 2>&1")
+        } catch {
+            return ([], .npxListFailed(error.localizedDescription))
+        }
         let parsed = parseInstalled(output)
         let urlMap = readSkillLock()
-        return parsed.map { skill in
+        let skills = parsed.map { skill in
             InstalledSkill(
                 category: skill.category,
                 name: skill.name,
@@ -104,34 +143,49 @@ class SkillsService {
                 source: .npx
             )
         }
+        return (skills, nil)
     }
 
-    private func loadInstalledPlugins() async -> [InstalledSkill] {
-        guard let output = try? await shell.run("claude plugins list 2>&1") else { return [] }
-        return parsePlugins(output)
+    private func loadInstalledPlugins() async -> (skills: [InstalledSkill], error: SkillsError?) {
+        let output: String
+        do {
+            output = try await shell.run("claude plugins list 2>&1")
+        } catch {
+            return ([], .pluginListFailed(error.localizedDescription))
+        }
+        return (parsePlugins(output), nil)
     }
 
     /// Scannt alle verlinkten Projekte parallel: projektlokale npx Skills + .claude/commands/*.md
-    private func loadProjectSkills(_ projects: [Project]) async -> [InstalledSkill] {
-        guard !projects.isEmpty else { return [] }
-        return await withTaskGroup(of: [InstalledSkill].self) { group in
+    private func loadProjectSkills(_ projects: [Project]) async -> (skills: [InstalledSkill], errors: [SkillsError]) {
+        guard !projects.isEmpty else { return ([], []) }
+        return await withTaskGroup(of: (skills: [InstalledSkill], error: SkillsError?).self) { group in
             for project in projects {
                 group.addTask { await self.loadSkillsForProject(project) }
             }
-            var all: [InstalledSkill] = []
-            for await skills in group { all += skills }
-            return all
+            var allSkills: [InstalledSkill] = []
+            var allErrors: [SkillsError] = []
+            for await result in group {
+                allSkills += result.skills
+                if let err = result.error { allErrors.append(err) }
+            }
+            return (allSkills, allErrors)
         }
     }
 
-    private func loadSkillsForProject(_ project: Project) async -> [InstalledSkill] {
+    private func loadSkillsForProject(_ project: Project) async -> (skills: [InstalledSkill], error: SkillsError?) {
         let escaped = Self.shellEscape(project.path)
-        guard let output = try? await shell.run("cd \(escaped) && npx --yes skills list --json 2>&1"),
-              let data = output.data(using: .utf8),
+        let output: String
+        do {
+            output = try await shell.run("cd \(escaped) && npx --yes skills list --json 2>&1")
+        } catch {
+            return ([], .projectScanFailed(projectName: project.name, detail: error.localizedDescription))
+        }
+        guard let data = output.data(using: .utf8),
               let items = try? JSONDecoder().decode([[String: JSONValue]].self, from: data)
-        else { return [] }
+        else { return ([], nil) }
 
-        return items.compactMap { item in
+        let skills = items.compactMap { item -> InstalledSkill? in
             guard let name = item["name"]?.stringValue,
                   let path = item["path"]?.stringValue else { return nil }
             let agents = item["agents"]?.arrayValue?.compactMap(\.stringValue) ?? []
@@ -145,6 +199,7 @@ class SkillsService {
                 source: .npx
             )
         }
+        return (skills, nil)
     }
 
     func uninstall(_ skill: InstalledSkill) async {
@@ -166,7 +221,11 @@ class SkillsService {
         case .projectCommand:
             return
         }
-        _ = try? await shell.run(cmd)
+        do {
+            _ = try await shell.run(cmd)
+        } catch {
+            lastErrors.append(.uninstallFailed(skillName: skill.name, detail: error.localizedDescription))
+        }
         await loadInstalled()
     }
 

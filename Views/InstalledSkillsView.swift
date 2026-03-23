@@ -5,6 +5,7 @@ struct InstalledSkillsView: View {
     @Environment(ProjectStore.self) var store
     @State private var searchText = ""
     @State private var expandedCategories: Set<String> = []
+    @State private var toastMessage: ToastMessage?
 
     var filtered: [InstalledSkill] {
         guard !searchText.isEmpty else { return skillsService.installedSkills }
@@ -126,6 +127,12 @@ struct InstalledSkillsView: View {
             let allCategories = Set(byKind.flatMap { $0.groups.map { $0.key } })
             expandedCategories.formUnion(allCategories)
         }
+        .onChange(of: skillsService.lastErrors.count) {
+            if let first = skillsService.lastErrors.first {
+                toastMessage = .error(first.localizedMessage)
+            }
+        }
+        .toast($toastMessage)
     }
 }
 
@@ -219,7 +226,6 @@ struct StatPill: View {
 struct InstalledSkillCard: View {
     @Environment(SkillsService.self) var skillsService
     let skill: InstalledSkill
-    @State private var copied = false
     @State private var confirmUninstall = false
 
     var isUninstalling: Bool { skillsService.uninstallingSkills.contains(skill.id) }
@@ -253,21 +259,7 @@ struct InstalledSkillCard: View {
                     .font(.headline)
                     .lineLimit(1)
                 Spacer(minLength: 4)
-                Button {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(skill.usageCommand, forType: .string)
-                    copied = true
-                    Task {
-                        try? await Task.sleep(nanoseconds: 1_500_000_000)
-                        copied = false
-                    }
-                } label: {
-                    Label(copied ? "Kopiert" : "Kopieren",
-                          systemImage: copied ? "checkmark" : "doc.on.doc")
-                        .font(.caption)
-                        .foregroundStyle(copied ? .green : .accentColor)
-                }
-                .buttonStyle(.plain)
+                CopyButton(text: skill.usageCommand, label: "Kopieren")
                 if skill.source == .npx || skill.source == .claudePlugin {
                     if isUninstalling {
                         ProgressView().controlSize(.small)

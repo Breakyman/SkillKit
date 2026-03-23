@@ -9,6 +9,7 @@ struct SkillCardView: View {
     var matchingProjects: [Project] = []
 
     @State private var isHovered = false
+    @State private var toastMessage: ToastMessage?
 
     var installState: SkillsService.InstallState? { skillsService.installationStatus[skill.id] }
     var alreadyInstalled: Bool { skillsService.isInstalled(skill) }
@@ -130,6 +131,12 @@ struct SkillCardView: View {
         .scaleEffect(isHovered ? 1.01 : 1.0)
         .animation(.easeInOut(duration: 0.15), value: isHovered)
         .onHover { isHovered = $0 }
+        .onChange(of: installState) {
+            if case .failed(let msg) = installState {
+                toastMessage = .error("Installation fehlgeschlagen: \(msg)")
+            }
+        }
+        .toast($toastMessage)
     }
 
     @ViewBuilder
@@ -237,7 +244,6 @@ struct PopularityBadge: View {
 struct CommandRow: View {
     let label: String
     let text: String
-    @State private var copied = false
 
     var body: some View {
         HStack(spacing: 8) {
@@ -261,20 +267,7 @@ struct CommandRow: View {
 
             Spacer()
 
-            Button {
-                NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(text, forType: .string)
-                copied = true
-                Task {
-                    try? await Task.sleep(nanoseconds: 1_500_000_000)
-                    copied = false
-                }
-            } label: {
-                Image(systemName: copied ? "checkmark" : "doc.on.doc")
-                    .foregroundStyle(copied ? .green : .secondary)
-            }
-            .buttonStyle(.plain)
-            .font(.caption)
+            CopyButton(text: text)
         }
     }
 }
