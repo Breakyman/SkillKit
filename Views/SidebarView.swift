@@ -4,13 +4,13 @@ struct SidebarView: View {
     @Environment(ProjectStore.self) var store
     @Environment(SkillsService.self) var skillsService
     @Binding var selection: SidebarItem?
-    @State private var showAddProject = false
+    @Binding var showAddProject: Bool
 
     var body: some View {
         List(selection: $selection) {
             Section("Übersicht") {
                 HStack {
-                    Label("Globale Skills", systemImage: "checkmark.seal.fill")
+                    Label("Alle Skills", systemImage: "checkmark.seal.fill")
                     Spacer()
                     if !skillsService.installedSkills.isEmpty {
                         Text("\(skillsService.installedSkills.count)")
@@ -73,9 +73,6 @@ struct SidebarView: View {
                     Label("Projekt hinzufügen", systemImage: "plus")
                 }
             }
-        }
-        .sheet(isPresented: $showAddProject) {
-            AddProjectView()
         }
     }
 }

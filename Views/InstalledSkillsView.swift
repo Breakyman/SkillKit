@@ -3,6 +3,7 @@ import SwiftUI
 struct InstalledSkillsView: View {
     @Environment(SkillsService.self) var skillsService
     @Environment(ProjectStore.self) var store
+    @AppStorage("skillkit.autoRefreshOnActivate") private var autoRefreshOnActivate = true
     @State private var searchText = ""
     @State private var expandedCategories: Set<String> = []
     @State private var toastMessage: ToastMessage?
@@ -133,6 +134,10 @@ struct InstalledSkillsView: View {
             }
         }
         .toast($toastMessage)
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            guard autoRefreshOnActivate else { return }
+            Task { await skillsService.loadInstalled(projects: store.projects) }
+        }
     }
 }
 
@@ -225,6 +230,7 @@ struct StatPill: View {
 
 struct InstalledSkillCard: View {
     @Environment(SkillsService.self) var skillsService
+    @AppStorage("skillkit.showDescriptions") private var showDescriptions = true
     let skill: InstalledSkill
     @State private var confirmUninstall = false
 
@@ -292,7 +298,7 @@ struct InstalledSkillCard: View {
             }
 
             // Beschreibung
-            if !skill.effectiveDescription.isEmpty {
+            if showDescriptions, !skill.effectiveDescription.isEmpty {
                 Text(skill.effectiveDescription)
                     .font(.caption)
                     .foregroundStyle(.secondary)

@@ -26,6 +26,9 @@
 		8B95F12C2F6D54C900EF50CD /* SkillSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F12B2F6D54C900EF50CD /* SkillSearchView.swift */; };
 		8B95F1302F6D600000EF50CD /* CopyButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F12D2F6D600000EF50CD /* CopyButton.swift */; };
 		8B95F1312F6D600000EF50CD /* ToastView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F12E2F6D600000EF50CD /* ToastView.swift */; };
+		8B95F1322F6D700000EF50CD /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F1332F6D700000EF50CD /* SettingsView.swift */; };
+		8B95F1352F6D800000EF50CD /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B95F1342F6D800000EF50CD /* OnboardingView.swift */; };
+		8B95F1372F6D900000EF50CD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8B95F1362F6D900000EF50CD /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -48,7 +51,10 @@
 		8B95F12B2F6D54C900EF50CD /* SkillSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillSearchView.swift; sourceTree = "<group>"; };
 		8B95F12D2F6D600000EF50CD /* CopyButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopyButton.swift; sourceTree = "<group>"; };
 		8B95F12E2F6D600000EF50CD /* ToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastView.swift; sourceTree = "<group>"; };
+		8B95F1332F6D700000EF50CD /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		8B95F1342F6D800000EF50CD /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		8BE5EABA2F6D4F38005AC823 /* SkillKit.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; name = SkillKit.app; path = "/Volumes/Samsung SSD/App Projekte/20.03.2026/SkillKit/SkillKit/build/Debug/SkillKit.app"; sourceTree = "<absolute>"; };
+		8B95F1362F6D900000EF50CD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -102,6 +108,8 @@
 				8B95F1162F6D54C900EF50CD /* SkillCardView.swift */,
 				8B95F12B2F6D54C900EF50CD /* SkillSearchView.swift */,
 				8B95F12E2F6D600000EF50CD /* ToastView.swift */,
+				8B95F1332F6D700000EF50CD /* SettingsView.swift */,
+				8B95F1342F6D800000EF50CD /* OnboardingView.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -124,6 +132,7 @@
 				8B95F10E2F6D54C900EF50CD /* Stores */,
 				8B95F12F2F6D600000EF50CD /* Utilities */,
 				8B95F1182F6D54C900EF50CD /* Views */,
+				8B95F1362F6D900000EF50CD /* Assets.xcassets */,
 			);
 			sourceTree = "<group>";
 		};
@@ -188,6 +197,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8B95F1372F6D900000EF50CD /* Assets.xcassets in Resources */,
 				8B95F12A2F6D54C900EF50CD /* README.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -217,6 +227,8 @@
 				8B95F1292F6D54C900EF50CD /* SkillKitApp.swift in Sources */,
 				8B95F1302F6D600000EF50CD /* CopyButton.swift in Sources */,
 				8B95F1312F6D600000EF50CD /* ToastView.swift in Sources */,
+				8B95F1322F6D700000EF50CD /* SettingsView.swift in Sources */,
+				8B95F1352F6D800000EF50CD /* OnboardingView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

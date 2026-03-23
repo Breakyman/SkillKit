@@ -1,5 +1,9 @@
 import SwiftUI
 
+private enum DiscoveryState {
+    case idle, loading, completed
+}
+
 struct ProjectDetailView: View {
     @Environment(SkillsService.self) var skillsService
     let project: Project
@@ -10,8 +14,7 @@ struct ProjectDetailView: View {
     @State private var searchText = ""
 
     @State private var discoveredByKind: [SkillKind: [Skill]] = [:]
-    @State private var isDiscovering = false
-    @State private var hasDiscovered = false
+    @State private var discoveryState: DiscoveryState = .idle
 
     private var recommendedNames: Set<String> {
         Set(project.techStacks.flatMap { $0.skillRecommendations.map(\.name) })
@@ -186,11 +189,11 @@ struct ProjectDetailView: View {
                 } label: {
                     Label("Im Netz suchen", systemImage: "network")
                 }
-                .disabled(isDiscovering)
+                .disabled(discoveryState == .loading)
             }
         }
         .task(id: project.id) {
-            hasDiscovered = false
+            discoveryState = .idle
             discoveredByKind = [:]
             await loadRecommended()
         }
@@ -223,22 +226,21 @@ struct ProjectDetailView: View {
     }
 
     private func discoverFromNetwork() async {
-        isDiscovering = true
+        discoveryState = .loading
         discoveredByKind = await skillsService.discoverSkills(for: project.techStacks)
-        hasDiscovered = true
-        isDiscovering = false
+        discoveryState = .completed
     }
 
     @ViewBuilder
     private var networkDiscoverySection: some View {
         Divider().padding(.horizontal).padding(.bottom, 8)
 
-        if isDiscovering {
+        if discoveryState == .loading {
             ProgressView("Suche im Netz nach Skills, Agents & Plugins...")
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 20)
 
-        } else if !hasDiscovered {
+        } else if discoveryState == .idle {
             VStack(spacing: 10) {
                 Label("Im Netz entdecken", systemImage: "network")
                     .font(.headline)
