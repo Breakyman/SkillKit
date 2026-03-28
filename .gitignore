@@ -4,6 +4,7 @@
 # Xcode
 xcuserdata/
 *.xcworkspace/xcuserdata/
+*.xcodeproj/project.xcworkspace/
 DerivedData/
 *.moved-aside
 *.pbxuser
